@@ -51,7 +51,7 @@ const pool = new pg.Pool({
   database: process.env.DB_NAME || "inventory_db",
   user: process.env.DB_USER || "postgres",
   password: process.env.DB_PASS || "",
-   ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : false,
+  ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : false,
 });
 const db = (sql, params) => pool.query(sql, params);
 
@@ -288,16 +288,72 @@ async function executeTool(name, input) {
     case "create_order": {
       const order = await db("INSERT INTO orders (client_name, status) VALUES ($1,'order_received') RETURNING id", [input.client_name]);
       const orderId = order.rows[0].id;
+
+      // Track what this order needs for warning check
+      const materialNeeded = {};
+      const bagNeeded = {};
+
       for (const item of input.items) {
         const prod = await findProduct(item.product_name);
         if (!prod) return { success: false, error: `Product "${item.product_name}" not found. Try a partial name.` };
+
         // Calculate bags required
         const bagCap = await db("SELECT capacity_kg FROM product_bag_capacity WHERE product_id=$1 AND bag_type=$2", [prod.id, item.bag_type]);
         const bagsRequired = bagCap.rows.length ? Math.ceil(item.quantity_kg / bagCap.rows[0].capacity_kg) : null;
         await db("INSERT INTO order_items (order_id, product_id, quantity_kg, bag_type, bags_required) VALUES ($1,$2,$3,$4,$5)",
           [orderId, prod.id, item.quantity_kg, item.bag_type, bagsRequired]);
+
+        // Accumulate raw material needs (for warning check)
+        const formula = await db(`SELECT r.id, r.name, r.current_stock, r.min_stock_alert, pf.bom_qty, pf.wastage_pct
+          FROM product_formulas pf JOIN raw_materials r ON r.id = pf.raw_material_id
+          WHERE pf.product_id = $1`, [prod.id]);
+        for (const f of formula.rows) {
+          const totalInput = (item.quantity_kg / 1000) * parseFloat(f.bom_qty) * (1 + parseFloat(f.wastage_pct));
+          materialNeeded[f.id] = materialNeeded[f.id] || { name: f.name, available: parseFloat(f.current_stock), min_alert: parseFloat(f.min_stock_alert), required: 0 };
+          materialNeeded[f.id].required += totalInput;
+        }
+
+        // Accumulate bag needs
+        if (bagsRequired && item.bag_type) {
+          bagNeeded[item.bag_type] = bagNeeded[item.bag_type] || 0;
+          bagNeeded[item.bag_type] += bagsRequired;
+        }
       }
-      return { success: true, order_id: orderId, status: "order_received", client: input.client_name };
+
+      // ── Check for warnings ──────────────────────────────────────────────────
+      const warnings = [];
+
+      // Raw material warnings
+      for (const m of Object.values(materialNeeded)) {
+        const remaining = m.available - m.required;
+        if (m.available < m.required) {
+          warnings.push(`⚠️ Insufficient ${m.name}: need ${m.required.toFixed(0)}kg but only ${m.available.toFixed(0)}kg in stock. Procure ${(m.required - m.available).toFixed(0)}kg before moving to production.`);
+        } else if (remaining <= m.min_alert) {
+          warnings.push(`⚠️ Low stock alert: ${m.name} will drop to ${remaining.toFixed(0)}kg after production (minimum threshold: ${m.min_alert}kg). Consider procuring more.`);
+        }
+      }
+
+      // Bag warnings
+      for (const [bagType, needed] of Object.entries(bagNeeded)) {
+        const stock = await db("SELECT current_stock, min_stock_alert FROM packaging_inventory WHERE bag_type=$1", [bagType]);
+        const available = parseInt(stock.rows[0]?.current_stock || 0);
+        const minAlert  = parseInt(stock.rows[0]?.min_stock_alert || 0);
+        const remaining = available - needed;
+        if (available < needed) {
+          warnings.push(`⚠️ Insufficient ${bagType.replace(/_/g,' ')}s: need ${needed} but only ${available} in stock. Order ${needed - available} more before packing.`);
+        } else if (remaining <= minAlert) {
+          warnings.push(`⚠️ Low stock alert: ${bagType.replace(/_/g,' ')}s will drop to ${remaining} after packing (minimum threshold: ${minAlert}). Consider ordering more.`);
+        }
+      }
+
+      return {
+        success: true,
+        order_id: orderId,
+        status: "order_received",
+        client: input.client_name,
+        warnings: warnings.length ? warnings : null,
+        warning_count: warnings.length,
+      };
     }
 
     case "update_order_status": {
@@ -614,6 +670,8 @@ IMPORTANT:
 - NEVER calculate BOM manually — always use check_feasibility or update_order_status tools
 - When reporting feasibility results, show EXACTLY what the tool returns — do not recalculate
 - You CAN update product formulas using the update_formula tool when asked
+- When create_order returns warnings, ALWAYS show them clearly to the user after confirming the order was placed
+- Format warnings prominently so the user notices them
 - Always use tools for live data`;
 
   try {
