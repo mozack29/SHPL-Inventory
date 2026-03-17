@@ -11,6 +11,7 @@ const pool = new pg.Pool({
   database: process.env.DB_NAME || "inventory_db",
   user: process.env.DB_USER || "postgres",
   password: process.env.DB_PASS || "",
+  ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : false,
 });
 
 const users = [
