@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SHPL — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&family=DM+Mono&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #07101e;
+    color: #e6edf5;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bg-pattern {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(201,168,76,0.05) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(13,33,68,0.8) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .card {
+    background: #0d1b30;
+    border: 1px solid #1c3358;
+    border-radius: 16px;
+    padding: 48px 44px;
+    width: 420px;
+    position: relative;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 40px; right: 40px; height: 2px;
+    background: linear-gradient(90deg, transparent, #c9a84c, transparent);
+    border-radius: 2px;
+  }
+
+  .logo-area { text-align: center; margin-bottom: 36px; }
+
+  .logo-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 32px;
+    color: #c9a84c;
+    letter-spacing: -1px;
+  }
+
+  .logo-tagline {
+    font-size: 12px;
+    color: #3b5878;
+    font-family: 'DM Mono', monospace;
+    margin-top: 4px;
+  }
+
+  .logo-divider {
+    width: 40px; height: 2px;
+    background: #1c3358;
+    margin: 16px auto 0;
+  }
+
+  h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #e6edf5;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+
+  .field { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: #3b5878;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+
+  input {
+    width: 100%;
+    background: #142540;
+    border: 1px solid #1c3358;
+    border-radius: 8px;
+    padding: 11px 14px;
+    color: #e6edf5;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus { border-color: rgba(201,168,76,0.5); box-shadow: 0 0 0 3px rgba(201,168,76,0.06); }
+  input::placeholder { color: #3b5878; }
+
+  .btn {
+    width: 100%;
+    background: #c9a84c;
+    color: #07101e;
+    border: none;
+    border-radius: 8px;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn:hover { background: #e2c97a; transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .error {
+    background: rgba(248,113,113,0.1);
+    border: 1px solid rgba(248,113,113,0.3);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #f87171;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .roles-hint {
+    margin-top: 28px;
+    border-top: 1px solid #1c3358;
+    padding-top: 20px;
+  }
+
+  .roles-hint-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: #3b5878;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .role-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(28,51,88,0.5);
+  }
+
+  .role-row:last-child { border-bottom: none; }
+
+  .role-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  .badge-viewer  { background: rgba(59,88,120,0.3); color: #7a98b8; }
+  .badge-store   { background: rgba(201,168,76,0.15); color: #c9a84c; }
+  .badge-admin   { background: rgba(16,185,129,0.15); color: #34d399; }
+
+  .role-desc { font-size: 12px; color: #3b5878; }
+
+  .footer {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 11px;
+    color: #3b5878;
+    font-family: 'DM Mono', monospace;
+  }
+</style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+<div class="card">
+  <div class="logo-area">
+    <div class="logo-name">SHPL</div>
+    <div class="logo-tagline">Sunita Hydrocolloids Pvt. Ltd.</div>
+    <div class="logo-divider"></div>
+  </div>
+
+  <h2>Sign in to Inventory</h2>
+
+  <div class="error" id="error-msg"></div>
+
+  <div class="field">
+    <label>Username</label>
+    <input type="text" id="username" placeholder="Enter your username" autocomplete="username" />
+  </div>
+
+  <div class="field">
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password"
+      onkeydown="if(event.key==='Enter') login()" />
+  </div>
+
+  <button class="btn" id="login-btn" onclick="login()">Sign In →</button>
+
+  <div class="roles-hint">
+    <div class="roles-hint-title">Access Levels</div>
+    <div class="role-row">
+      <span class="role-badge badge-viewer">Viewer</span>
+      <span class="role-desc">View inventory & reports only</span>
+    </div>
+    <div class="role-row">
+      <span class="role-badge badge-store">Store Manager</span>
+      <span class="role-desc">View + update raw material & bag stock</span>
+    </div>
+    <div class="role-row">
+      <span class="role-badge badge-admin">Production Manager</span>
+      <span class="role-desc">Full access — orders, production & inventory</span>
+    </div>
+  </div>
+
+  <div class="footer">© 2025 Sunita Hydrocolloids Pvt. Ltd.</div>
+</div>
+
+<script>
+  // If already logged in, redirect to app
+  if (localStorage.getItem('shpl_token')) {
+    window.location.href = '/index.html';
+  }
+
+  async function login() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const btn = document.getElementById('login-btn');
+    const errorEl = document.getElementById('error-msg');
+
+    if (!username || !password) {
+      showError('Please enter username and password.');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Signing in…';
+    errorEl.style.display = 'none';
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.error || 'Login failed');
+        btn.disabled = false;
+        btn.textContent = 'Sign In →';
+        return;
+      }
+
+      localStorage.setItem('shpl_token', data.token);
+      localStorage.setItem('shpl_user', JSON.stringify(data.user));
+      localStorage.setItem('shpl_permissions', JSON.stringify(data.permissions));
+      window.location.href = '/index.html';
+
+    } catch (e) {
+      showError('Cannot connect to server. Make sure the app is running.');
+      btn.disabled = false;
+      btn.textContent = 'Sign In →';
+    }
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+</script>
+</body>
+</html>

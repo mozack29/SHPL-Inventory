@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SHPL — Inventory Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    /* SHPL Brand — Deep Navy + Gold */
+    --bg: #07101e;
+    --surface: #0d1b30;
+    --surface2: #142540;
+    --border: #1c3358;
+    --accent: #c9a84c;
+    --accent2: #e2c97a;
+    --accent-dim: rgba(201,168,76,0.13);
+    --accent-glow: rgba(201,168,76,0.28);
+    --warn: #f97316;
+    --warn-dim: rgba(249,115,22,0.13);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.13);
+    --text: #e6edf5;
+    --text2: #7a98b8;
+    --text3: #3b5878;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --display: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  body { display: flex; }
+
+  /* ── Sidebar ─────────────────────────────────── */
+  .sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-name {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 18px;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+
+  .nav {
+    padding: 16px 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13.5px;
+    color: var(--text2);
+    font-weight: 500;
+    transition: all 0.15s;
+    border: 1px solid transparent;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+
+  .nav-item.active {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-color: rgba(74,222,128,0.2);
+  }
+
+  .nav-icon { font-size: 16px; }
+
+  .nav-section {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    padding: 12px 12px 4px;
+    text-transform: uppercase;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-left: auto;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── Main ────────────────────────────────────── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+    background: var(--surface);
+  }
+
+  .topbar-title {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text);
+  }
+
+  .topbar-sub {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  .refresh-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--mono);
+    transition: all 0.15s;
+  }
+
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  .user-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+  }
+
+  .user-name { font-size: 13px; color: var(--text); font-weight: 500; }
+
+  .role-pill {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+  }
+
+  .role-viewer            { background: rgba(59,88,120,0.3);  color: #7a98b8; }
+  .role-store_manager     { background: var(--accent-dim);    color: var(--accent); }
+  .role-production_manager{ background: rgba(16,185,129,0.15);color: #34d399; }
+
+  .logout-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text3);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--mono);
+    transition: all 0.15s;
+  }
+
+  .logout-btn:hover { border-color: var(--red); color: var(--red); }
+
+  .no-access-msg {
+    background: rgba(248,113,113,0.08);
+    border: 1px solid rgba(248,113,113,0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--red);
+    margin: 12px 0;
+    display: none;
+  }
+
+  .content {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    min-height: 0;
+  }
+
+  /* ── Views ───────────────────────────────────── */
+  .view { display: none; flex: 1; min-height: 0; overflow-y: auto; }
+  .view.active { display: flex; flex-direction: column; }
+
+  /* ── Dashboard ───────────────────────────────── */
+  #view-dashboard {
+    padding: 24px 28px 60px 28px;
+    gap: 20px;
+    overflow-y: auto;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .alert-bar {
+    background: var(--warn-dim);
+    border: 1px solid rgba(251,146,60,0.3);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--warn);
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-title {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .card-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    background: var(--surface2);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table th {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 10px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table td {
+    padding: 10px 20px;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(30,43,32,0.5);
+    color: var(--text2);
+  }
+
+  .table tr:last-child td { border-bottom: none; }
+
+  .table tr:hover td { background: var(--surface2); }
+
+  .stock-num {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .stock-low { color: var(--warn); }
+
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .pill-green { background: var(--accent-dim); color: var(--accent); }
+  .pill-red { background: var(--red-dim); color: var(--red); }
+  .pill-warn { background: var(--warn-dim); color: var(--warn); }
+
+  .orders-list { padding: 8px 0; }
+
+  .order-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid rgba(30,43,32,0.5);
+  }
+
+  .order-row:last-child { border-bottom: none; }
+
+  .order-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+
+  .order-client {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .order-items-text {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .stat-num {
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    margin-top: 6px;
+  }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+
+  /* ── Chat ────────────────────────────────────── */
+  #view-chat {
+    flex-direction: column;
+  }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .chat-welcome {
+    text-align: center;
+    padding: 60px 40px;
+  }
+
+  .chat-welcome-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+
+  .chat-welcome-title {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .chat-welcome-sub {
+    font-size: 14px;
+    color: var(--text3);
+    line-height: 1.6;
+    max-width: 480px;
+    margin: 0 auto 28px;
+  }
+
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .suggestion {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--mono);
+  }
+
+  .suggestion:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .msg {
+    display: flex;
+    gap: 12px;
+    max-width: 800px;
+  }
+
+  .msg.user { flex-direction: row-reverse; align-self: flex-end; }
+
+  .msg-avatar {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .msg.user .msg-avatar { background: var(--accent-dim); }
+  .msg.assistant .msg-avatar { background: var(--surface2); border: 1px solid var(--border); }
+
+  .msg-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text2);
+    white-space: pre-wrap;
+    max-width: 640px;
+  }
+
+  .msg.user .msg-bubble {
+    background: var(--accent-dim);
+    border-color: rgba(74,222,128,0.25);
+    color: var(--text);
+  }
+
+  .msg-thinking .msg-bubble {
+    color: var(--text3);
+    font-family: var(--mono);
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dots span {
+    display: inline-block;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: blink 1.4s infinite;
+  }
+
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.2; }
+    40% { opacity: 1; }
+  }
+
+  .chat-input-area {
+    padding: 16px 28px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .chat-input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    transition: border-color 0.15s;
+  }
+
+  .chat-input-row:focus-within {
+    border-color: rgba(74,222,128,0.4);
+    box-shadow: 0 0 0 3px rgba(74,222,128,0.06);
+  }
+
+  #chat-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 14px;
+    font-family: var(--sans);
+    resize: none;
+    max-height: 120px;
+    line-height: 1.5;
+    min-height: 22px;
+  }
+
+  #chat-input::placeholder { color: var(--text3); }
+
+  .send-btn {
+    background: var(--accent);
+    color: #0a0f0d;
+    border: none;
+    border-radius: 8px;
+    width: 34px; height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 15px;
+    flex-shrink: 0;
+    transition: all 0.15s;
+    font-weight: 700;
+  }
+
+  .send-btn:hover { background: var(--accent2); transform: scale(1.05); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .chat-hint {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    margin-top: 8px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px;
+    color: var(--text3);
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+
+  .loading { opacity: 0.5; font-family: var(--mono); font-size: 12px; color: var(--text3); padding: 12px 20px; }
+
+  /* ── Kanban ───────────────────────────────────── */
+  .kanban {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .kanban-col {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    min-height: 200px;
+  }
+
+  .kanban-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .kanban-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 500;
+  }
+
+  .kanban-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--surface2);
+    padding: 2px 7px;
+    border-radius: 20px;
+    color: var(--text3);
+  }
+
+  .kanban-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+
+  .kanban-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: grab;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .kanban-card:hover {
+    border-color: rgba(201,168,76,0.4);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    transform: translateY(-1px);
+  }
+
+  .kanban-card.dragging {
+    opacity: 0.4;
+    cursor: grabbing;
+    transform: scale(0.98);
+  }
+
+  .kanban-body.drag-over {
+    background: rgba(201,168,76,0.06);
+    border: 1px dashed rgba(201,168,76,0.4);
+    border-radius: 8px;
+    min-height: 60px;
+  }
+
+  .kanban-body.drag-blocked {
+    background: rgba(248,113,113,0.06);
+    border: 1px dashed rgba(248,113,113,0.3);
+    border-radius: 8px;
+  }
+
+  /* Confirm Modal */
+  .confirm-overlay {
+    position: fixed; inset: 0;
+    background: rgba(7,16,30,0.85);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    backdrop-filter: blur(4px);
+  }
+
+  .confirm-modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 400px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+    position: relative;
+  }
+
+  .confirm-modal::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 40px; right: 40px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .confirm-title {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .confirm-body {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  .confirm-detail {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 20px;
+    font-size: 12px;
+    color: var(--text2);
+    font-family: var(--mono);
+  }
+
+  .confirm-btns { display: flex; gap: 10px; }
+
+  .confirm-btn-ok {
+    flex: 1;
+    background: var(--accent);
+    color: #07101e;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .confirm-btn-ok:hover { background: var(--accent2); }
+
+  .confirm-btn-cancel {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .confirm-btn-cancel:hover { border-color: var(--red); color: var(--red); }
+
+  /* Error Modal */
+  .error-modal {
+    background: var(--surface);
+    border: 1px solid rgba(248,113,113,0.4);
+    border-radius: 14px;
+    padding: 28px;
+    width: 440px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+    position: relative;
+  }
+
+  .error-modal::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 40px; right: 40px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+  }
+
+  .error-title {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--red);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .error-body {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.7;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    white-space: pre-wrap;
+  }
+
+  .error-btn {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .error-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .status-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .status-from { color: var(--text3); }
+  .status-to   { color: var(--accent); font-weight: 600; }
+
+  /* ── Orders Page ─────────────────────────────── */
+  .filter-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--mono);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { background: var(--accent-dim); border-color: rgba(201,168,76,0.4); color: var(--accent); }
+
+  .stage-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .stage-order_received { background: rgba(122,152,184,0.15); color: #7a98b8; }
+  .stage-in_production  { background: rgba(249,115,22,0.15);  color: var(--warn); }
+  .stage-order_ready    { background: var(--accent-dim);       color: var(--accent); }
+  .stage-dispatched     { background: rgba(52,211,153,0.15);   color: #34d399; }
+
+  .orders-product-list { font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+  .kanban-card-client {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .kanban-card-id {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+
+  .kanban-card-items {
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  .kanban-card-date {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 6px;
+  }
+
+  .col-received  .kanban-title { color: var(--text2); }
+  .col-production .kanban-title { color: var(--warn); }
+  .col-ready     .kanban-title { color: var(--accent); }
+  .col-dispatched .kanban-title { color: #34d399; }
+
+  .col-production { border-top: 2px solid var(--warn); }
+  .col-ready      { border-top: 2px solid var(--accent); }
+  .col-dispatched { border-top: 2px solid #34d399; }
+
+  /* ── Add Bag Modal ───────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(7,16,30,0.85);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+    display: none;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 380px;
+    position: relative;
+  }
+
+  .modal::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 40px; right: 40px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .modal-title {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 20px;
+  }
+
+  .modal-field { margin-bottom: 14px; }
+
+  .modal-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+
+  .modal-input, .modal-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: var(--sans);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .modal-input:focus, .modal-select:focus { border-color: rgba(201,168,76,0.5); }
+  .modal-select option { background: var(--surface2); }
+
+  .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+
+  .modal-btn-primary {
+    flex: 1;
+    background: var(--accent);
+    color: #07101e;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .modal-btn-primary:hover { background: var(--accent2); }
+
+  .modal-btn-cancel {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .add-bag-btn {
+    background: var(--accent-dim);
+    border: 1px solid rgba(201,168,76,0.25);
+    color: var(--accent);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .add-bag-btn:hover { background: rgba(201,168,76,0.2); }
+
+  .bag-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    border-bottom: 1px solid rgba(28,51,88,0.5);
+  }
+
+  .bag-row:last-child { border-bottom: none; }
+  .bag-name { font-size: 13px; color: var(--text); font-weight: 500; text-transform: capitalize; }
+  .bag-sub  { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .bag-stock { font-family: var(--mono); font-size: 15px; color: var(--accent); font-weight: 500; }
+  .bag-stock.low { color: var(--warn); }
+
+  /* ── Hamburger button (hidden on desktop) ──── */
+  .hamburger {
+    display: none;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 16px;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  /* ── Sidebar overlay (mobile) ──────────────── */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(7,16,30,0.7);
+    z-index: 40;
+  }
+
+  .sidebar-overlay.visible { display: block; }
+
+  /* ── Mobile breakpoint ─────────────────────── */
+  @media (max-width: 768px) {
+
+    /* Sidebar — slides in as drawer */
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 50;
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+      width: 220px;
+      min-width: 220px;
+    }
+
+    .sidebar.open { transform: translateX(0); }
+
+    /* Show hamburger, hide user badge details */
+    .hamburger { display: block; }
+    .user-name  { display: none; }
+    .topbar-sub { display: none; }
+    .refresh-btn { display: none; }
+
+    /* Topbar compact */
+    .topbar { padding: 12px 16px; }
+    .topbar-right { gap: 8px; }
+
+    /* Logout button — icon only on mobile */
+    .logout-btn { padding: 6px 10px; font-size: 12px; }
+
+    /* Main fills full width */
+    .main { width: 100%; }
+
+    /* Dashboard padding */
+    #view-dashboard {
+      padding: 16px !important;
+      gap: 14px !important;
+      height: calc(100vh - 52px) !important;
+    }
+
+    /* Stats: 2x2 grid on mobile */
+    .stats-row { grid-template-columns: 1fr 1fr !important; gap: 10px; }
+
+    /* Grid-2: stack vertically */
+    .grid-2 { grid-template-columns: 1fr !important; gap: 14px; }
+
+    /* Kanban: 2x2 grid */
+    #kanban-board { grid-template-columns: 1fr 1fr !important; }
+
+    /* Tables: horizontal scroll */
+    .table { font-size: 11px; }
+    .table th, .table td { padding: 8px 10px; }
+    .card { overflow-x: auto; }
+
+    /* Orders & formulas page padding */
+    #view-orders > div:last-child,
+    #view-formulas > div:last-child { padding: 12px 14px; }
+
+    /* Filter bar wraps */
+    #view-orders > div:first-child,
+    #view-formulas > div:first-child { padding: 10px 14px; gap: 6px; }
+
+    /* Chat input area */
+    .chat-input-area { padding: 12px 14px 16px; }
+    .chat-messages   { padding: 14px; }
+  }
+
+  @media (max-width: 420px) {
+    /* Very small phones — single column kanban */
+    #kanban-board { grid-template-columns: 1fr !important; }
+    .stats-row    { grid-template-columns: 1fr 1fr !important; }
+    .stat-num     { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Mobile sidebar overlay -->
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-name">SHPL</div>
+    <div class="logo-sub">inventory.mgmt/v1</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Workspace</div>
+    <div class="nav-item active" onclick="switchView('dashboard', this)">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="switchView('chat', this)">
+      <span class="nav-icon">◎</span> AI Agent
+      <span class="status-dot"></span>
+    </div>
+    <div class="nav-section" style="margin-top:8px">Quick Actions</div>
+    <div class="nav-item" onclick="switchView('orders', this)">
+      <span class="nav-icon">📋</span> All Orders
+    </div>
+    <div class="nav-item" onclick="switchView('formulas', this)">
+      <span class="nav-icon">⚗️</span> Product Formulas
+    </div>
+    <div class="nav-item" onclick="switchView('chat', document.querySelectorAll('.nav-item')[1]); setTimeout(()=>sendSuggestion('Show me current inventory report'), 100)">
+      <span class="nav-icon">▤</span> Inventory Report
+    </div>
+  </nav>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="hamburger" onclick="toggleSidebar()">☰</button>
+      <div>
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="topbar-sub" id="topbar-sub">Real-time inventory overview</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="refresh-btn" onclick="loadDashboard()">↻ Refresh</button>
+      <div class="user-badge">
+        <span class="user-name" id="user-display">—</span>
+        <span class="role-pill" id="role-display">—</span>
+      </div>
+      <button class="logout-btn" onclick="logout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- Dashboard View -->
+    <div class="view active" id="view-dashboard" style="overflow-y:scroll !important;height:calc(100vh - 60px);display:flex;flex-direction:column;padding:24px 28px;gap:20px;">
+      <div id="alert-container"></div>
+      <div class="stats-row" id="stats-row">
+        <div class="loading">Loading stats…</div>
+      </div>
+
+      <!-- Top row: Raw Materials + Orders by Status -->
+      <div class="grid-2">
+
+        <!-- Left: Raw Materials & Packaging -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Raw Materials & Packaging</span>
+            <span class="card-badge" id="rm-count">—</span>
+          </div>
+          <table class="table" id="rm-table">
+            <thead><tr><th>Material</th><th>Unit</th><th>Stock</th><th>Status</th></tr></thead>
+            <tbody id="rm-tbody"><tr><td colspan="4" class="loading">Loading…</td></tr></tbody>
+          </table>
+        </div>
+
+        <!-- Right: Orders by Status -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Orders by Status</span>
+            <span class="card-badge" id="orders-total-badge">—</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;padding:12px;">
+            <div class="kanban-col col-received" style="min-height:auto">
+              <div class="kanban-header">
+                <span class="kanban-title">📥 Received</span>
+                <span class="kanban-count" id="k-count-received">0</span>
+              </div>
+              <div class="kanban-body" id="k-received"></div>
+            </div>
+            <div class="kanban-col col-production" style="min-height:auto">
+              <div class="kanban-header">
+                <span class="kanban-title">⚙️ In Production</span>
+                <span class="kanban-count" id="k-count-production">0</span>
+              </div>
+              <div class="kanban-body" id="k-production"></div>
+            </div>
+            <div class="kanban-col col-ready" style="min-height:auto">
+              <div class="kanban-header">
+                <span class="kanban-title">📦 Ready</span>
+                <span class="kanban-count" id="k-count-ready">0</span>
+              </div>
+              <div class="kanban-body" id="k-ready"></div>
+            </div>
+            <div class="kanban-col col-dispatched" style="min-height:auto">
+              <div class="kanban-header">
+                <span class="kanban-title">✅ Dispatched</span>
+                <span class="kanban-count" id="k-count-dispatched">0</span>
+              </div>
+              <div class="kanban-body" id="k-dispatched"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Orders View -->
+    <div class="view" id="view-orders" style="flex-direction:column;overflow:hidden;">
+      <div style="padding:20px 28px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--surface);padding-bottom:14px;">
+        <span style="font-family:var(--mono);font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;">Filter:</span>
+        <button class="filter-btn active" data-status="all"      onclick="setOrderFilter('all', this)">All</button>
+        <button class="filter-btn"        data-status="order_received" onclick="setOrderFilter('order_received', this)">📥 Received</button>
+        <button class="filter-btn"        data-status="in_production"  onclick="setOrderFilter('in_production', this)">⚙️ Production</button>
+        <button class="filter-btn"        data-status="order_ready"    onclick="setOrderFilter('order_ready', this)">📦 Ready</button>
+        <button class="filter-btn"        data-status="dispatched"     onclick="setOrderFilter('dispatched', this)">✅ Dispatched</button>
+        <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text3)" id="orders-count-label">—</span>
+        <button class="refresh-btn" onclick="loadOrders()">↻ Refresh</button>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:20px 28px;">
+        <table class="table" id="orders-table" style="width:100%">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Client</th>
+              <th>Order Date</th>
+              <th>Products</th>
+              <th>Total (kg)</th>
+              <th>Stage</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody">
+            <tr><td colspan="6" class="loading">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Formulas View -->
+    <div class="view" id="view-formulas" style="flex-direction:column;overflow:hidden;">
+      <div style="padding:12px 16px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--surface);">
+        <span style="font-family:var(--mono);font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;">Grade:</span>
+        <button class="filter-btn active" data-grade="all"     onclick="setFormulaFilter('all',this)">All</button>
+        <button class="filter-btn" data-grade="SUNCOL"        onclick="setFormulaFilter('SUNCOL',this)">SUNCOL</button>
+        <button class="filter-btn" data-grade="SXL"           onclick="setFormulaFilter('SXL',this)">SXL</button>
+        <button class="filter-btn" data-grade="SUNCOS"        onclick="setFormulaFilter('SUNCOS',this)">SUNCOS</button>
+        <button class="filter-btn" data-grade="SUNFEED"       onclick="setFormulaFilter('SUNFEED',this)">SUNFEED</button>
+        <button class="filter-btn" data-grade="SUNTECH"       onclick="setFormulaFilter('SUNTECH',this)">SUNTECH</button>
+        <button class="filter-btn" data-grade="SPLITS"        onclick="setFormulaFilter('SPLITS',this)">SPLITS</button>
+        <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text3)" id="formula-count-label">—</span>
+        <button class="refresh-btn" onclick="loadFormulas()">↻ Refresh</button>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:20px 28px;">
+        <table class="table" style="width:100%;table-layout:fixed;">
+          <thead>
+            <tr>
+              <th style="width:22%">Product</th>
+              <th style="width:11%">Grade</th>
+              <th style="width:15%">Raw Material</th>
+              <th style="width:14%;text-align:right">BOM / 1000kg</th>
+              <th style="width:11%;text-align:right">Wastage %</th>
+              <th style="width:14%;text-align:right">Total Input</th>
+              <th style="width:13%">Bags Allowed</th>
+            </tr>
+          </thead>
+          <tbody id="formulas-tbody">
+            <tr><td colspan="7" class="loading">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Chat View -->
+    <div class="view" id="view-chat">
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-welcome">
+          <div class="chat-welcome-icon">🤖</div>
+          <div class="chat-welcome-title">SHPL Inventory Agent</div>
+          <div class="chat-welcome-sub">Ask me anything about Sunita Hydrocolloids inventory. I can log Guar Splits & Raw Korma receipts, process production orders, track packaging bags, and generate reports.</div>
+          <div class="suggestions">
+            <div class="suggestion" onclick="sendSuggestion(this.textContent)">Show current inventory</div>
+            <div class="suggestion" onclick="sendSuggestion(this.textContent)">We received 50000kg of Guar Splits</div>
+            <div class="suggestion" onclick="sendSuggestion(this.textContent)">Create order for 5000kg SUNCOL-205 in jumbo bags</div>
+            <div class="suggestion" onclick="sendSuggestion(this.textContent)">Show all orders in production</div>
+            <div class="suggestion" onclick="sendSuggestion(this.textContent)">Show formula for SUNCOL-205</div>
+            <div class="suggestion" onclick="sendSuggestion(this.textContent)">Show wastage report</div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <div class="chat-input-row">
+          <textarea id="chat-input" placeholder="Ask about inventory, log materials, process orders…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">↑</button>
+        </div>
+        <div class="chat-hint">Enter to send · Shift+Enter for new line</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let chatHistory = [];
+  let isThinking = false;
+
+  // ── Auth ────────────────────────────────────────────────────────
+  const token = localStorage.getItem('shpl_token');
+  const user  = JSON.parse(localStorage.getItem('shpl_user') || 'null');
+  const perms = JSON.parse(localStorage.getItem('shpl_permissions') || '[]');
+
+  if (!token || !user) { window.location.href = '/login.html'; }
+
+  const canUpdateStock  = perms.includes('update_stock');
+  const canManageOrders = perms.includes('manage_orders');
+
+  function authHeaders() {
+    return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+  }
+
+  function logout() {
+    localStorage.removeItem('shpl_token');
+    localStorage.removeItem('shpl_user');
+    localStorage.removeItem('shpl_permissions');
+    window.location.href = '/login.html';
+  }
+
+  // Show user info in topbar
+  document.getElementById('user-display').textContent = user?.full_name || user?.username || '—';
+  const roleEl = document.getElementById('role-display');
+  roleEl.textContent = (user?.role || '').replace(/_/g, ' ');
+  roleEl.className = `role-pill role-${user?.role}`;
+
+  // ── Sidebar (mobile) ────────────────────────────
+  function toggleSidebar() {
+    document.querySelector('.sidebar').classList.toggle('open');
+    document.getElementById('sidebar-overlay').classList.toggle('visible');
+  }
+
+  function closeSidebar() {
+    document.querySelector('.sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('visible');
+  }
+
+  // ── View switching ──────────────────────────────
+  function switchView(view, el) {
+    document.querySelectorAll('.view').forEach(v => {
+      v.classList.remove('active');
+      v.style.display = 'none';
+    });
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const viewEl = document.getElementById('view-' + view);
+    viewEl.classList.add('active');
+    viewEl.style.display = 'flex';
+    if (view === 'dashboard') {
+      viewEl.style.overflowY = 'scroll';
+      viewEl.style.height = 'calc(100vh - 60px)';
+      viewEl.style.flexDirection = 'column';
+      viewEl.style.padding = '24px 28px';
+      viewEl.style.gap = '20px';
+    }
+    if (view === 'orders')   loadOrders();
+    if (view === 'formulas') loadFormulas();
+    el.classList.add('active');
+    const titles = {
+      dashboard: ['Dashboard',        'Real-time inventory overview'],
+      chat:      ['AI Agent',         'Natural language inventory assistant'],
+      orders:    ['All Orders',       'Full order history with filters'],
+      formulas:  ['Product Formulas', 'Bill of materials & wastage by grade'],
+    };
+    document.getElementById('topbar-title').textContent = titles[view][0];
+    document.getElementById('topbar-sub').textContent = titles[view][1];
+    if (view === 'dashboard') loadDashboard();
+    if (view === 'chat') document.getElementById('chat-input').focus();
+    closeSidebar(); // close drawer on mobile after nav tap
+  }
+
+  // ── Dashboard ───────────────────────────────────
+  async function loadDashboard() {
+    try {
+      const res = await fetch('/api/dashboard', { headers: authHeaders() });
+      const data = await res.json();
+
+      // Stats
+      const totalAlerts = (data.low_stock_alerts?.length || 0) + (data.low_bag_alerts?.length || 0);
+      document.getElementById('stats-row').innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Raw Materials</div>
+          <div class="stat-num">${data.raw_materials?.length || 0}</div>
+          <div class="stat-sub">Guar Splits + Raw Korma</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Packaging Bags</div>
+          <div class="stat-num" style="color:var(--accent)">${data.packaging?.reduce((a,b) => a + parseInt(b.current_stock), 0).toLocaleString() || 0}</div>
+          <div class="stat-sub">total bags in stock</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Low Stock Alerts</div>
+          <div class="stat-num" style="color:${totalAlerts ? 'var(--warn)' : 'var(--accent)'}">${totalAlerts}</div>
+          <div class="stat-sub">materials & bags</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Orders</div>
+          <div class="stat-num">${Object.values(data.orders_by_status || {}).reduce((a,b) => a + b, 0)}</div>
+          <div class="stat-sub">across all stages</div>
+        </div>
+      `;
+
+      // Raw Materials table — includes bags
+      const bagNames = { paper_bag: 'Paper Bag (25kg)', jumbo_bag: 'Jumbo Bag', container_bag: 'Container Bag' };
+      const allMaterials = [
+        ...(data.raw_materials || []).map(m => ({
+          name: m.name, unit: m.unit,
+          stock: parseFloat(m.current_stock),
+          alert: parseFloat(m.min_stock_alert),
+          type: 'raw'
+        })),
+        ...(data.packaging || []).map(b => ({
+          name: bagNames[b.bag_type] || b.bag_type, unit: 'pcs',
+          stock: parseInt(b.current_stock),
+          alert: parseInt(b.min_stock_alert),
+          type: 'bag'
+        })),
+      ];
+      document.getElementById('rm-count').textContent = allMaterials.length + ' items';
+      document.getElementById('rm-tbody').innerHTML = allMaterials.map(m => {
+        const low = m.stock <= m.alert;
+        return `<tr>
+          <td style="color:var(--text);font-weight:500">
+            ${m.name}
+            <span style="font-family:var(--mono);font-size:9px;margin-left:6px;padding:1px 6px;border-radius:10px;${m.type === 'bag' ? 'background:rgba(201,168,76,0.15);color:var(--accent)' : 'background:var(--surface2);color:var(--text3)'}">${m.type === 'bag' ? 'BAG' : 'RAW'}</span>
+          </td>
+          <td style="font-family:var(--mono);font-size:12px;color:var(--text3)">${m.unit}</td>
+          <td class="stock-num ${low ? 'stock-low' : ''}">${m.type === 'bag' ? m.stock : m.stock.toFixed(1)}</td>
+          <td><span class="pill ${low ? 'pill-warn' : 'pill-green'}">${low ? 'Low' : 'OK'}</span></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="4" class="empty-state">No materials</td></tr>';
+
+      // Low bag alerts merged into alert bar
+      const allAlerts = [
+        ...(data.low_stock_alerts || []).map(m => `<strong>${m.name}</strong> (${m.current_stock} ${m.unit})`),
+        ...(data.low_bag_alerts || []).map(b => `<strong>${bagNames[b.bag_type] || b.bag_type}</strong> (${b.current_stock} pcs)`),
+      ];
+      const alertContainer = document.getElementById('alert-container');
+      if (allAlerts.length) {
+        alertContainer.innerHTML = `<div class="alert-bar">⚠️ Low stock on: ${allAlerts.join(', ')}</div>`;
+      } else {
+        alertContainer.innerHTML = '';
+      }
+
+      // Finished Goods
+      // Kanban board — orders by status
+      const kanban = data.kanban || {};
+      renderKanbanCards(kanban);
+      const totalOrders = Object.values(kanban).reduce((sum, arr) => sum + arr.length, 0);
+      document.getElementById('orders-total-badge').textContent = totalOrders + ' orders';
+
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  // ── Chat ────────────────────────────────────────
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function sendSuggestion(text) {
+    switchView('chat', document.querySelectorAll('.nav-item')[1]);
+    document.getElementById('chat-input').value = text;
+    sendMessage();
+  }
+
+  function appendMsg(role, text, thinking = false) {
+    const container = document.getElementById('chat-messages');
+
+    // Remove welcome if present
+    const welcome = container.querySelector('.chat-welcome');
+    if (welcome) welcome.remove();
+
+    const div = document.createElement('div');
+    div.className = `msg ${role} ${thinking ? 'msg-thinking' : ''}`;
+    div.id = thinking ? 'thinking-msg' : '';
+
+    const avatar = role === 'user' ? '👤' : '🤖';
+    div.innerHTML = `
+      <div class="msg-avatar">${avatar}</div>
+      <div class="msg-bubble">${thinking
+        ? `<span style="color:var(--text3)">Thinking</span><span class="dots"><span></span><span></span><span></span></span>`
+        : escapeHtml(text)
+      }</div>
+    `;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+    return div;
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+  }
+
+  async function sendMessage() {
+    if (isThinking) return;
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+    isThinking = true;
+    document.getElementById('send-btn').disabled = true;
+
+    appendMsg('user', text);
+    chatHistory.push({ role: 'user', content: text });
+
+    const thinkingEl = appendMsg('assistant', '', true);
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ messages: chatHistory }),
+      });
+      const data = await res.json();
+      chatHistory = data.messages;
+
+      thinkingEl.remove();
+      appendMsg('assistant', data.reply);
+
+      // Refresh dashboard stats quietly in background
+      loadDashboard();
+    } catch (e) {
+      thinkingEl.remove();
+      appendMsg('assistant', '⚠️ Error connecting to server. Make sure the backend is running.');
+    }
+
+    isThinking = false;
+    document.getElementById('send-btn').disabled = false;
+    input.focus();
+  }
+
+  // ── Orders Page ─────────────────────────────────
+  let currentOrderFilter = 'all';
+
+  const STAGE_LABELS = {
+    order_received: '📥 Received',
+    in_production:  '⚙️ In Production',
+    order_ready:    '📦 Ready',
+    dispatched:     '✅ Dispatched',
+  };
+
+  function setOrderFilter(status, btn) {
+    currentOrderFilter = status;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadOrders();
+  }
+
+  async function loadOrders() {
+    const tbody = document.getElementById('orders-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="6" class="loading">Loading…</td></tr>';
+
+    try {
+      const url = currentOrderFilter === 'all'
+        ? '/api/orders'
+        : `/api/orders?status=${currentOrderFilter}`;
+
+      const res = await fetch(url, { headers: authHeaders() });
+      const data = await res.json();
+      const orders = data.orders || [];
+
+      document.getElementById('orders-count-label').textContent = `${orders.length} order${orders.length !== 1 ? 's' : ''}`;
+
+      if (!orders.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state" style="padding:32px;text-align:center">No orders found</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = orders.map(o => {
+        const items = o.items || [];
+        const totalKg = items.reduce((sum, i) => sum + parseFloat(i.quantity_kg || 0), 0);
+        const productList = items.map(i =>
+          `<div>${parseFloat(i.quantity_kg).toFixed(0)}kg ${i.product} <span style="color:var(--text3);font-size:10px">(${i.bag_type?.replace('_',' ')})</span></div>`
+        ).join('');
+
+        return `<tr style="cursor:default">
+          <td>
+            <span style="font-family:var(--mono);font-size:12px;color:var(--accent)">#${o.id}</span>
+          </td>
+          <td style="color:var(--text);font-weight:500">${o.client_name}</td>
+          <td style="font-family:var(--mono);font-size:11px;color:var(--text3)">
+            ${new Date(o.created_at).toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'})}
+          </td>
+          <td><div class="orders-product-list">${productList}</div></td>
+          <td style="font-family:var(--mono);font-size:13px;color:var(--text2)">${totalKg.toFixed(0)} kg</td>
+          <td><span class="stage-badge stage-${o.status}">${STAGE_LABELS[o.status] || o.status}</span></td>
+        </tr>`;
+      }).join('');
+
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--red);padding:20px;text-align:center">Error loading orders</td></tr>';
+    }
+  }
+
+  // ── Formulas Page ────────────────────────────────
+  let currentFormulaFilter = 'all';
+
+  const GRADE_COLORS = {
+    SUNCOL:  'var(--color-background-info,rgba(24,95,165,0.15));color:#7a98b8',
+    SXL:     'rgba(249,115,22,0.15);color:var(--warn)',
+    SUNCOS:  'rgba(52,211,153,0.15);color:#34d399',
+    SUNFEED: 'rgba(201,168,76,0.15);color:var(--accent)',
+    SUNTECH: 'rgba(139,92,246,0.15);color:#a78bfa',
+    SPLITS:  'rgba(100,116,139,0.15);color:var(--text2)',
+  };
+
+  function setFormulaFilter(grade, btn) {
+    currentFormulaFilter = grade;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderFormulas();
+  }
+
+  let allFormulas = [];
+
+  async function loadFormulas() {
+    const tbody = document.getElementById('formulas-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="7" class="loading">Loading…</td></tr>';
+    try {
+      const res = await fetch('/api/formulas', { headers: authHeaders() });
+      const data = await res.json();
+      allFormulas = data.formulas || [];
+      renderFormulas();
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="7" style="color:var(--red);padding:20px;text-align:center">Error loading formulas</td></tr>';
+    }
+  }
+
+  function renderFormulas() {
+    const tbody = document.getElementById('formulas-tbody');
+    if (!tbody) return;
+    const filtered = currentFormulaFilter === 'all'
+      ? allFormulas
+      : allFormulas.filter(f => f.grade_group === currentFormulaFilter);
+
+    document.getElementById('formula-count-label').textContent = `${filtered.length} product${filtered.length !== 1 ? 's' : ''}`;
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty-state" style="padding:32px;text-align:center">No products found</td></tr>';
+      return;
+    }
+
+    const wastageColor = (pct) => {
+      if (pct >= 0.30) return 'color:var(--red)';
+      if (pct >= 0.10) return 'color:var(--warn)';
+      return 'color:var(--text2)';
+    };
+
+    tbody.innerHTML = filtered.map((f, i) => {
+      const totalInput = (f.bom_qty * (1 + parseFloat(f.wastage_pct))).toFixed(0);
+      const wastePct   = (parseFloat(f.wastage_pct) * 100).toFixed(0);
+      const gradeStyle = GRADE_COLORS[f.grade_group] || 'rgba(100,116,139,0.15);color:var(--text2)';
+      const bags = [
+        f.paper_bag_kg    ? `Paper (${f.paper_bag_kg}kg)`    : null,
+        f.jumbo_bag_kg    ? `Jumbo (${f.jumbo_bag_kg}kg)`    : null,
+        f.container_bag_kg? `Container (${f.container_bag_kg}kg)` : null,
+      ].filter(Boolean).join(' · ');
+
+      return `<tr style="${i % 2 === 1 ? 'background:var(--surface2)' : ''}">
+        <td style="color:var(--text);font-weight:500;padding:10px 14px">${f.product_name}</td>
+        <td style="padding:10px 14px">
+          <span style="background:${gradeStyle.split(';')[0]};${gradeStyle.split(';')[1]};font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:20px;">${f.grade_group}</span>
+        </td>
+        <td style="color:var(--text2);padding:10px 14px;font-size:12px">${f.raw_material}</td>
+        <td style="text-align:right;font-family:var(--mono);font-size:12px;color:var(--text);padding:10px 14px">${parseInt(f.bom_qty).toLocaleString()} kg</td>
+        <td style="text-align:right;font-family:var(--mono);font-size:12px;padding:10px 14px;${wastageColor(parseFloat(f.wastage_pct))};font-weight:500">${wastePct}%</td>
+        <td style="text-align:right;font-family:var(--mono);font-size:12px;font-weight:500;color:var(--text);padding:10px 14px">${parseInt(totalInput).toLocaleString()} kg</td>
+        <td style="font-size:11px;color:var(--text3);padding:10px 14px">${bags || '—'}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ── Init ────────────────────────────────────────
+  loadDashboard();
+
+  // ── Drag & Drop ─────────────────────────────────
+  const STATUS_ORDER   = ['order_received', 'in_production', 'order_ready', 'dispatched'];
+  const STATUS_LABELS  = {
+    order_received: '📥 Received',
+    in_production:  '⚙️ In Production',
+    order_ready:    '📦 Ready',
+    dispatched:     '✅ Dispatched',
+  };
+  const BODY_IDS = {
+    order_received: 'k-received',
+    in_production:  'k-production',
+    order_ready:    'k-ready',
+    dispatched:     'k-dispatched',
+  };
+
+  let dragState = null; // { orderId, fromStatus, toStatus, orderData }
+
+  function renderKanbanCards(kanban) {
+    const statusMap = [
+      { key: 'order_received', id: 'k-received',   countId: 'k-count-received'   },
+      { key: 'in_production',  id: 'k-production',  countId: 'k-count-production' },
+      { key: 'order_ready',    id: 'k-ready',       countId: 'k-count-ready'      },
+      { key: 'dispatched',     id: 'k-dispatched',  countId: 'k-count-dispatched' },
+    ];
+
+    statusMap.forEach(({ key, id, countId }) => {
+      const orders = kanban[key] || [];
+      document.getElementById(countId).textContent = orders.length;
+      const body = document.getElementById(id);
+
+      if (!orders.length) {
+        body.innerHTML = `<div style="font-family:var(--mono);font-size:11px;color:var(--text3);padding:12px;text-align:center">No orders</div>`;
+      } else {
+        body.innerHTML = orders.map(o => `
+          <div class="kanban-card"
+            draggable="${key !== 'dispatched' && canManageOrders}"
+            data-order-id="${o.id}"
+            data-status="${key}"
+            data-client="${o.client_name}"
+            data-items="${encodeURIComponent(o.items?.map(i => `${parseFloat(i.qty).toFixed(0)}kg ${i.product}`).join(', ') || '')}"
+          >
+            <div class="kanban-card-client">${o.client_name}</div>
+            <div class="kanban-card-id">#${o.id} · ${new Date(o.created_at).toLocaleDateString()}</div>
+            <div class="kanban-card-items">${o.items?.map(i => `${parseFloat(i.qty).toFixed(0)}kg ${i.product}`).join(', ')}</div>
+            ${key !== 'dispatched' && canManageOrders ? '<div style="font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:6px">drag to advance →</div>' : ''}
+          </div>
+        `).join('');
+      }
+
+      // Attach drag events to cards
+      body.querySelectorAll('.kanban-card[draggable="true"]').forEach(card => {
+        card.addEventListener('dragstart', onDragStart);
+        card.addEventListener('dragend',   onDragEnd);
+      });
+
+      // Attach drop zone events to body
+      body.addEventListener('dragover',  onDragOver);
+      body.addEventListener('dragleave', onDragLeave);
+      body.addEventListener('drop',      onDrop);
+      body._status = key;
+    });
+  }
+
+  function onDragStart(e) {
+    const card = e.currentTarget;
+    dragState = {
+      orderId:   parseInt(card.dataset.orderId),
+      fromStatus: card.dataset.status,
+      client:    card.dataset.client,
+      items:     decodeURIComponent(card.dataset.items),
+    };
+    card.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  }
+
+  function onDragEnd(e) {
+    e.currentTarget.classList.remove('dragging');
+    document.querySelectorAll('.kanban-body').forEach(b => {
+      b.classList.remove('drag-over', 'drag-blocked');
+    });
+  }
+
+  function onDragOver(e) {
+    e.preventDefault();
+    if (!dragState) return;
+    const toStatus = e.currentTarget._status;
+    const fromIdx  = STATUS_ORDER.indexOf(dragState.fromStatus);
+    const toIdx    = STATUS_ORDER.indexOf(toStatus);
+    if (toIdx === fromIdx + 1) {
+      e.currentTarget.classList.add('drag-over');
+      e.currentTarget.classList.remove('drag-blocked');
+      e.dataTransfer.dropEffect = 'move';
+    } else {
+      e.currentTarget.classList.add('drag-blocked');
+      e.currentTarget.classList.remove('drag-over');
+      e.dataTransfer.dropEffect = 'none';
+    }
+  }
+
+  function onDragLeave(e) {
+    e.currentTarget.classList.remove('drag-over', 'drag-blocked');
+  }
+
+  function onDrop(e) {
+    e.preventDefault();
+    const toStatus = e.currentTarget._status;
+    e.currentTarget.classList.remove('drag-over', 'drag-blocked');
+    if (!dragState) return;
+
+    const fromIdx = STATUS_ORDER.indexOf(dragState.fromStatus);
+    const toIdx   = STATUS_ORDER.indexOf(toStatus);
+
+    if (toIdx !== fromIdx + 1) return; // blocked — not next stage
+
+    // Show confirmation modal
+    dragState.toStatus = toStatus;
+    document.getElementById('confirm-detail').innerHTML = `
+      <div style="margin-bottom:6px"><strong>#${dragState.orderId}</strong> — ${dragState.client}</div>
+      <div style="margin-bottom:8px;color:var(--text3)">${dragState.items}</div>
+      <div class="status-arrow">
+        <span class="status-from">${STATUS_LABELS[dragState.fromStatus]}</span>
+        <span style="color:var(--accent)">→</span>
+        <span class="status-to">${STATUS_LABELS[toStatus]}</span>
+      </div>
+    `;
+    document.getElementById('confirm-overlay').style.display = 'flex';
+  }
+
+  function cancelMove() {
+    dragState = null;
+    document.getElementById('confirm-overlay').style.display = 'none';
+  }
+
+  async function confirmMove() {
+    if (!dragState) return;
+    document.getElementById('confirm-overlay').style.display = 'none';
+    const { orderId, toStatus } = dragState;
+    dragState = null;
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          messages: [{ role: 'user', content: `Update order ${orderId} status to ${toStatus}` }]
+        }),
+      });
+      const data = await res.json();
+
+      // Check if the agent reported a failure
+      const reply = data.reply || '';
+      const failed = reply.toLowerCase().includes('insufficient') ||
+                     reply.toLowerCase().includes('failed') ||
+                     reply.toLowerCase().includes('cannot') ||
+                     reply.toLowerCase().includes('not enough');
+
+      if (failed) {
+        showMoveError(reply);
+      } else {
+        await loadDashboard();
+      }
+    } catch (e) {
+      showMoveError('Failed to connect to server. Please try again.');
+    }
+  }
+
+  function showMoveError(message) {
+    // Show error modal
+    document.getElementById('error-overlay').style.display = 'flex';
+    document.getElementById('error-message').textContent = message;
+  }
+
+  function closeError() {
+    document.getElementById('error-overlay').style.display = 'none';
+    loadDashboard();
+  }
+</script>
+
+<!-- Drag & Drop Confirm Modal -->
+<div class="confirm-overlay" id="confirm-overlay" style="display:none">
+  <div class="confirm-modal">
+    <div class="confirm-title">Move Order to Next Stage</div>
+    <div class="confirm-body">This will update the order status and trigger the relevant inventory actions.</div>
+    <div class="confirm-detail" id="confirm-detail">—</div>
+    <div class="confirm-btns">
+      <button class="confirm-btn-cancel" onclick="cancelMove()">Cancel</button>
+      <button class="confirm-btn-ok" onclick="confirmMove()">Yes, Move Order →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Error Modal -->
+<div class="confirm-overlay" id="error-overlay" style="display:none">
+  <div class="error-modal">
+    <div class="error-title">⚠️ Cannot Move Order</div>
+    <div class="error-body" id="error-message">—</div>
+    <button class="error-btn" onclick="closeError()">OK, Got It</button>
+  </div>
+</div>
+</body>
+</html>
